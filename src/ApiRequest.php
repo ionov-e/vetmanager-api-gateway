@@ -7,6 +7,7 @@ namespace VetmanagerApiGateway;
 use Exception;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
+use JsonException;
 use Otis22\VetmanagerRestApi\Model;
 use Otis22\VetmanagerRestApi\Query\PagedQuery;
 use Otis22\VetmanagerRestApi\URI\OnlyModel;
@@ -14,6 +15,7 @@ use Otis22\VetmanagerRestApi\URI\WithId;
 use Psr\Http\Message\ResponseInterface;
 use VetmanagerApiGateway\Exception\VetmanagerApiGatewayException;
 use VetmanagerApiGateway\Exception\VetmanagerApiGatewayInnerException;
+use VetmanagerApiGateway\Exception\VetmanagerApiGatewayMalformedResponseException;
 use VetmanagerApiGateway\Exception\VetmanagerApiGatewayOverduePaymentException;
 use VetmanagerApiGateway\Exception\VetmanagerApiGatewayRequestException;
 use VetmanagerApiGateway\Exception\VetmanagerApiGatewayResponseException;
@@ -86,11 +88,42 @@ class ApiRequest
     public function getResponseAsArray(): array
     {
         $response = $this->getResponse();
-
-        $apiResponseAsArray = json_decode($response->getBody()->getContents(), true);
+        $responseBody = $response->getBody()->getContents();
         $responseStatus = $response->getStatusCode();
 
-        if (!in_array($responseStatus, [200, 201])) {
+        try {
+            $apiResponseAsArray = json_decode($responseBody, true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException $exception) {
+            $this->throwMalformedResponse(
+                $response,
+                $responseBody,
+                VetmanagerApiGatewayMalformedResponseException::REASON_INVALID_JSON,
+                $exception->getMessage(),
+                'not_decoded'
+            );
+        }
+
+        if (!is_array($apiResponseAsArray)) {
+            $this->throwMalformedResponse(
+                $response,
+                $responseBody,
+                VetmanagerApiGatewayMalformedResponseException::REASON_UNEXPECTED_DECODED_TYPE,
+                null,
+                get_debug_type($apiResponseAsArray)
+            );
+        }
+
+        if (in_array($responseStatus, [200, 201], true) && !array_key_exists('success', $apiResponseAsArray)) {
+            $this->throwMalformedResponse(
+                $response,
+                $responseBody,
+                VetmanagerApiGatewayMalformedResponseException::REASON_MISSING_SUCCESS,
+                null,
+                get_debug_type($apiResponseAsArray)
+            );
+        }
+
+        if (!in_array($responseStatus, [200, 201], true)) {
             $errorMessage = $this->getMessageFromApiResponseAsArray($apiResponseAsArray);
 
             if ($responseStatus === 401) {
@@ -123,6 +156,25 @@ class ApiRequest
         }
 
         return $apiResponseAsArray;
+    }
+
+    private function throwMalformedResponse(
+        ResponseInterface $response,
+        string $responseBody,
+        string $reason,
+        ?string $jsonError,
+        string $decodedType,
+    ): never {
+        throw new VetmanagerApiGatewayMalformedResponseException(
+            $this->getStandardExceptionPrefixInfo(),
+            $response->getStatusCode(),
+            $response->getHeaderLine('Content-Type'),
+            strlen($responseBody),
+            hash('sha256', $responseBody),
+            $reason,
+            $jsonError,
+            $decodedType,
+        );
     }
 
     private function getMessageFromApiResponseAsArray(array $apiResponseAsArray): string
