@@ -6,6 +6,7 @@ namespace VetmanagerApiGateway;
 
 use Exception;
 use GuzzleHttp\Client;
+use JsonException;
 use Otis22\VetmanagerRestApi\Headers\Auth\ApiKey;
 use Otis22\VetmanagerRestApi\Headers\Auth\ByApiKey;
 use Otis22\VetmanagerRestApi\Headers\Auth\ByServiceApiKey;
@@ -14,6 +15,7 @@ use Otis22\VetmanagerRestApi\Headers\WithAuthAndParams;
 use Otis22\VetmanagerRestApi\Query\Builder;
 use Otis22\VetmanagerRestApi\Query\PagedQuery;
 use Otis22\VetmanagerRestApi\URI\RestApiPrefix;
+use VetmanagerApiGateway\Exception\VetmanagerApiGatewayException;
 use VetmanagerApiGateway\Exception\VetmanagerApiGatewayRequestException;
 use VetmanagerApiGateway\Exception\VetmanagerApiGatewayRequestUrlDomainException;
 use VetmanagerApiGateway\Exception\VetmanagerApiGatewayResponseException;
@@ -113,6 +115,62 @@ class ApiConnection
     {
         return ApiRequest::constructorWithUrlGettingFromModelIdAndRoute($this->guzzleClient, $this->baseApiUrl, 'GET', $modelRouteKey, pagedQuery: $pagedQuery)
             ->getModelsUsingMultipleRequests($modelKeyInResponse, $maxLimitOfReturnedModels);
+    }
+
+    /** @throws VetmanagerApiGatewayException */
+    public function createInvoice(int $userId, array $invoiceData): array
+    {
+        if ($userId <= 0) {
+            throw new VetmanagerApiGatewayRequestException('createInvoice: user_id должен быть положительным.');
+        }
+
+        try {
+            $invoiceData['goods'] = self::encodeInvoiceGoods($invoiceData['goods'] ?? null);
+        } catch (JsonException $exception) {
+            throw new VetmanagerApiGatewayRequestException('createInvoice: некорректный JSON.', 0, $exception);
+        }
+
+        return $this->postInvoiceAction('createInvoice', ['user_id' => $userId, 'invoice_data' => $invoiceData]);
+    }
+
+    /** @throws VetmanagerApiGatewayException */
+    public function payInvoice(
+        int $userId,
+        int $clinicId,
+        int $clientId,
+        int $invoiceId,
+        int|float|string $amount
+    ): array {
+        return $this->postInvoiceAction('payInvoice', [
+            'user_id' => $userId,
+            'clinic_id' => $clinicId,
+            'invoice_data' => ['client_id' => $clientId, 'invoice_id' => $invoiceId, 'amount' => $amount],
+        ]);
+    }
+
+    /** @throws VetmanagerApiGatewayException */
+    private function postInvoiceAction(string $action, array $payload): array
+    {
+        try {
+            $body = json_encode($payload, JSON_THROW_ON_ERROR);
+        } catch (JsonException $exception) {
+            throw new VetmanagerApiGatewayRequestException("$action: некорректный JSON.", 0, $exception);
+        }
+
+        $path = (new RestApiPrefix())->asString() . 'invoice/' . $action;
+        return (new ApiRequest($this->guzzleClient, $this->baseApiUrl, 'POST', $path, jsonBody: $body))
+            ->getResponseAsArray();
+    }
+
+    /** @throws JsonException|VetmanagerApiGatewayRequestException */
+    private static function encodeInvoiceGoods(mixed $goods): string
+    {
+        $rows = is_string($goods) ? json_decode($goods, false, 512, JSON_THROW_ON_ERROR) : $goods;
+        if (!is_array($rows) || !array_is_list($rows) || $rows === []) {
+            throw new VetmanagerApiGatewayRequestException('createInvoice: поле goods должно содержать непустой список.');
+        }
+
+        return is_string($goods) ? $goods : json_encode($rows, JSON_THROW_ON_ERROR);
     }
 
     /** Вернет массив с содержимым отправленной модели

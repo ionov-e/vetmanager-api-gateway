@@ -8,6 +8,7 @@ use Otis22\VetmanagerRestApi\Query\Builder;
 use Otis22\VetmanagerRestApi\Query\PagedQuery;
 use VetmanagerApiGateway\ActiveRecord;
 use VetmanagerApiGateway\Exception\VetmanagerApiGatewayException;
+use VetmanagerApiGateway\Exception\VetmanagerApiGatewayInvoiceWriteException;
 use VetmanagerApiGateway\Facade\Interface\AllRequestsInterface;
 
 class InvoiceDocument extends AbstractFacade implements AllRequestsInterface
@@ -76,15 +77,30 @@ class InvoiceDocument extends AbstractFacade implements AllRequestsInterface
         return $this->protectedGetNewEmpty();
     }
 
-    /** @throws VetmanagerApiGatewayException */
+    /**
+     * @deprecated Для создания счёта с позициями используйте метод REST API createInvoice.
+     * @throws VetmanagerApiGatewayInvoiceWriteException
+     */
     public function createNewUsingArray(array $modelAsArray): ActiveRecord\InvoiceDocument\InvoiceDocumentOnly
     {
-        return $this->protectedCreateNewUsingArray($modelAsArray);
+        throw new VetmanagerApiGatewayInvoiceWriteException('POST', ActiveRecord\InvoiceDocument\AbstractInvoiceDocument::getRouteKey());
     }
 
-    /** @throws VetmanagerApiGatewayException */
+    /**
+     * @deprecated REST API не поддерживает прямое изменение счетов и их позиций.
+     * @throws VetmanagerApiGatewayInvoiceWriteException
+     */
     public function updateUsingIdAndArray(int $id, array $modelAsArray): ActiveRecord\InvoiceDocument\InvoiceDocumentOnly
     {
-        return $this->protectedUpdateUsingIdAndArray($id, $modelAsArray);
+        throw new VetmanagerApiGatewayInvoiceWriteException('PUT', ActiveRecord\InvoiceDocument\AbstractInvoiceDocument::getRouteKey());
+    }
+
+    /**
+     * @deprecated REST API не поддерживает прямое удаление счетов и их позиций.
+     * @throws VetmanagerApiGatewayInvoiceWriteException
+     */
+    public function delete(int $id): void
+    {
+        throw new VetmanagerApiGatewayInvoiceWriteException('DELETE', ActiveRecord\InvoiceDocument\AbstractInvoiceDocument::getRouteKey());
     }
 }

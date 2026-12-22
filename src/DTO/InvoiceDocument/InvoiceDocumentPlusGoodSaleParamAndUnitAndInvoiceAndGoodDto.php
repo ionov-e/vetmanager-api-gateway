@@ -15,8 +15,8 @@ class InvoiceDocumentPlusGoodSaleParamAndUnitAndInvoiceAndGoodDto extends Abstra
      * @param int|string|null $id
      * @param int|string|null $document_id
      * @param int|string|null $good_id
-     * @param int|string|null $quantity
-     * @param int|string|null $price
+     * @param int|float|string|null $quantity
+     * @param int|float|string|null $price
      * @param int|string|null $responsible_user_id
      * @param int|string|null $is_default_responsible
      * @param int|string|null $sale_param_id
@@ -40,8 +40,8 @@ class InvoiceDocumentPlusGoodSaleParamAndUnitAndInvoiceAndGoodDto extends Abstra
         protected int|string|null $id,
         protected int|string|null $document_id,
         protected int|string|null $good_id,
-        protected int|string|null $quantity,
-        protected int|string|null $price,
+        protected int|float|string|null $quantity,
+        protected int|float|string|null $price,
         protected int|string|null $responsible_user_id,
         protected int|string|null $is_default_responsible,
         protected int|string|null $sale_param_id,
@@ -85,12 +85,12 @@ class InvoiceDocumentPlusGoodSaleParamAndUnitAndInvoiceAndGoodDto extends Abstra
 
     public function getQuantity(): ?float
     {
-        return ToFloat::fromStringOrNull((string)$this->quantity)->getNonZeroFloatOrNull();
+        return ToFloat::fromNumberOrStringOrNull($this->quantity)->getNonZeroFloatOrNull();
     }
 
     public function getPrice(): float|null
     {
-        return ToFloat::fromStringOrNull((string)$this->price)->getNonZeroFloatOrNull();
+        return ToFloat::fromNumberOrStringOrNull($this->price)->getFloatOrNull();
     }
 
     public function setQuantity(?float $value): static

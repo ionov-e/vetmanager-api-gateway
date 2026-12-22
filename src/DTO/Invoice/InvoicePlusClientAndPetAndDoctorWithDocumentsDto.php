@@ -24,9 +24,9 @@ class InvoicePlusClientAndPetAndDoctorWithDocumentsDto extends InvoicePlusClient
      * @param string|null $old_id
      * @param int|string|null $night
      * @param string|null $increase
-     * @param string|null $discount
+     * @param int|float|string|null $discount
      * @param int|string|null $call
-     * @param string|null $paid_amount
+     * @param int|float|string|null $paid_amount
      * @param string|null $create_date
      * @param string|null $payment_status
      * @param int|string|null $clinic_id
@@ -50,9 +50,9 @@ class InvoicePlusClientAndPetAndDoctorWithDocumentsDto extends InvoicePlusClient
         protected ?string                          $old_id,
         protected int|string|null $night,
         protected ?string                          $increase,
-        protected ?string                          $discount,
+        protected int|float|string|null            $discount,
         protected int|string|null $call,
-        protected ?string                          $paid_amount,
+        protected int|float|string|null            $paid_amount,
         protected ?string                          $create_date,
         protected ?string                          $payment_status,
         protected int|string|null $clinic_id,

@@ -14,6 +14,7 @@ use VetmanagerApiGateway\ActiveRecord\InvoiceDocument\AbstractInvoiceDocument;
 use VetmanagerApiGateway\ActiveRecord\Payment\AbstractPayment;
 use VetmanagerApiGateway\ActiveRecord\Pet\AbstractPet;
 use VetmanagerApiGateway\ActiveRecord\PetType\AbstractPetType;
+use VetmanagerApiGateway\ActiveRecord\RejectsDirectInvoiceWrites;
 use VetmanagerApiGateway\ActiveRecord\User\AbstractUser;
 use VetmanagerApiGateway\ActiveRecordFactory;
 use VetmanagerApiGateway\DTO\Invoice\InvoiceOnlyDto;
@@ -26,6 +27,8 @@ use VetmanagerApiGateway\Facade;
 
 abstract class AbstractInvoice extends AbstractActiveRecord implements InvoiceOnlyDtoInterface, CreatableInterface, DeletableInterface
 {
+    use RejectsDirectInvoiceWrites;
+
     public static function getRouteKey(): string
     {
         return 'invoice';
@@ -35,24 +38,6 @@ abstract class AbstractInvoice extends AbstractActiveRecord implements InvoiceOn
     {
         parent::__construct($activeRecordFactory, $modelDTO);
         $this->modelDTO = $modelDTO;
-    }
-
-    /** @throws VetmanagerApiGatewayException */
-    public function create(): self
-    {
-        return (new Facade\Invoice($this->activeRecordFactory))->createNewUsingArray($this->getAsArrayWithSetPropertiesOnly());
-    }
-
-    /** @throws VetmanagerApiGatewayException */
-    public function update(): self
-    {
-        return (new Facade\Invoice($this->activeRecordFactory))->updateUsingIdAndArray($this->getId(), $this->getAsArrayWithSetPropertiesOnly());
-    }
-
-    /** @throws VetmanagerApiGatewayException */
-    public function delete(): void
-    {
-        (new Facade\Invoice($this->activeRecordFactory))->delete($this->getId());
     }
 
     /** @inheritDoc */
@@ -140,7 +125,8 @@ abstract class AbstractInvoice extends AbstractActiveRecord implements InvoiceOn
     /** @inheritDoc */
     public function getDiscount(): float
     {
-        return $this->modelDTO->getDiscount();
+        return $this->modelDTO->getDiscount()
+            ?? throw new VetmanagerApiGatewayResponseException('Поле discount содержит null. Ожидалось число.');
     }
 
     /** @inheritDoc */
@@ -152,7 +138,8 @@ abstract class AbstractInvoice extends AbstractActiveRecord implements InvoiceOn
     /** @inheritDoc */
     public function getPaidAmount(): float
     {
-        return $this->modelDTO->getPaidAmount();
+        return $this->modelDTO->getPaidAmount()
+            ?? throw new VetmanagerApiGatewayResponseException('Поле paid_amount содержит null. Ожидалось число.');
     }
 
     /** @inheritDoc */

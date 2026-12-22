@@ -32,7 +32,8 @@ class ApiRequest
         private readonly string      $method,
         private readonly string      $pathUrl,
         private readonly array       $data = [],
-        private readonly ?PagedQuery $pagedQuery = null
+        private readonly ?PagedQuery $pagedQuery = null,
+        private readonly ?string     $jsonBody = null
     ) {
     }
 
@@ -179,9 +180,18 @@ class ApiRequest
 
     private function getMessageFromApiResponseAsArray(array $apiResponseAsArray): string
     {
-        return isset($apiResponseAsArray['message'])
-            ? (string)$apiResponseAsArray['message']
-            : '---Не было сообщения---';
+        $messages = [
+            $apiResponseAsArray['message'] ?? null,
+            $apiResponseAsArray['messages'] ?? null,
+            $apiResponseAsArray['error_data']['message'] ?? null,
+        ];
+        foreach ($messages as $message) {
+            if (is_string($message) && trim($message) !== '') {
+                return $message;
+            }
+        }
+
+        return '---Не было сообщения---';
     }
 
     /** @throws VetmanagerApiGatewayException */
@@ -227,11 +237,20 @@ class ApiRequest
     }
 
     /**
-     * @return array{body?: false|string, query?: array<string, mixed>}
+     * @return array{body?: false|string, query?: array<string, mixed>, headers?: array<string, string>, http_errors?: bool, allow_redirects?: bool}
      * @throws VetmanagerApiGatewayRequestException
      */
     private function getOptionsForGuzzleRequest(): array
     {
+        if ($this->jsonBody !== null) {
+            return [
+                'body' => $this->jsonBody,
+                'headers' => ['Content-Type' => 'application/json'],
+                'http_errors' => false,
+                'allow_redirects' => false,
+            ];
+        }
+
         $options = [];
 
         if ($this->data) {

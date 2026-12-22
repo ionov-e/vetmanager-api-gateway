@@ -12,7 +12,6 @@ use VetmanagerApiGateway\ApiDataInterpreter\ToInt;
 use VetmanagerApiGateway\ApiDataInterpreter\ToString;
 use VetmanagerApiGateway\DTO\AbstractDTO;
 
-/** В 2 дочерних классах отличаются типы данных для Quantity & Price. В остальном основа одинаковая. */
 abstract class AbstractInvoiceDocumentOnlyDto extends AbstractDTO implements InvoiceDocumentOnlyDtoInterface
 {
     /**

@@ -30,6 +30,17 @@ class ToFloat
         throw new VetmanagerApiGatewayResponseException("Ожидали float или null. Получено: $floatAsStringOrNull");
     }
 
+    /** @throws VetmanagerApiGatewayResponseException */
+    public static function fromNumberOrStringOrNull(int|float|string|null $value): self
+    {
+        return is_string($value) ? self::fromStringOrNull($value) : new self($value);
+    }
+
+    public function getFloatOrNull(): ?float
+    {
+        return $this->floatOrNull;
+    }
+
     /** Преобразует 0 в null */
     public function getNonZeroFloatOrNull(): ?float
     {
