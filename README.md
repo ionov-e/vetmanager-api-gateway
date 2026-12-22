@@ -59,6 +59,8 @@ composer require ioncurly/vetmanager-api-gateway
 * [Создание новых моделей](#header_post)
     1. [С помощью фасада и массива](#post_with_facades)
     2. [С помощью Active Record и сеттеров](#post_with_active_records)
+    3. [Создание счёта с позициями](#create_invoice)
+* [Оплата счёта](#pay_invoice)
 * [Редактирование моделей](#header_put)
     1. [С помощью фасада и массива](#put_with_facades)
     2. [С помощью Active Record и сеттеров](#put_with_active_records)
@@ -213,6 +215,15 @@ $petAdmissions = $apiGateway->getAdmission()->getByPetId(88);
 
 ### Создание новых моделей <a id="header_post" />
 
+Для счетов и их позиций используйте [createInvoice](#create_invoice). Прямые POST, PUT и DELETE для
+`invoice` и `invoiceDocument` через фасады и Active Record вызывают `VetmanagerApiGatewayInvoiceWriteException`
+до отправки запроса. Чтение по ID и списком доступно как прежде.
+
+Цена и количество позиции могут быть дробными, а ценовые ограничения — целыми или дробными.
+Для нулевых значений, включая строку `"0"`, методы `getPaidAmount()`, `getDiscount()` и `getPrice()`
+возвращают `0.0`. Если значение отсутствует или равно `null`, DTO возвращает `null`,
+а Active Record выбрасывает `VetmanagerApiGatewayResponseException`.
+
 #### С помощью фасада и массива <a id="post_with_facades" />
 
 ```php
@@ -232,6 +243,77 @@ $cityWithSetValues = $newEmptyCity->setTitle("New City")->setTypeId(1);
 $newCity = $cityWithSetValues->create();
 echo $newCity->getId(); // Получим новый присвоенный ID. Можно и другие свойства так же получить
 ```
+
+#### Создание счёта с позициями <a id="create_invoice" />
+
+Метод рассчитан на контракт REST API Ветменеджера 0.559. При работе по API-ключу укажите ID пользователя,
+который создаёт счёт и имеет доступ к клинике. Он может отличаться от врача `doctor_id`.
+В примере используются условные идентификаторы.
+
+```php
+$result = $apiGateway->getInvoice()->createInvoice(userId: 12, invoiceData: [
+    'clinic_id' => 3,
+    'client_id' => 17,
+    'pet_id' => 23,
+    'doctor_id' => 31,
+    'description' => 'Консультация',
+    'amount' => 130.50,
+    'goods' => [[
+        'id' => '61_71_0', // ID товара, параметра продажи и склада через подчёркивание
+        'cnt' => 2,
+        'pr' => 130.50,    // сумма за всю позицию
+        'tag_id' => 0,
+        'ruid' => 31,
+        'iddfrp' => 0,
+    ]],
+]);
+
+$invoiceId = $result->invoiceId;
+$savedAmount = $result->amount;
+```
+
+Фасад отправляет один `POST /rest/api/invoice/createInvoice`. Он помещает `user_id` и `invoice_data`
+на верхний уровень запроса и кодирует список `goods` в JSON-строку. Можно передать и готовую JSON-строку.
+
+`CreateInvoiceResult` содержит `invoiceId`, `amount`, `paidAmount`, `status` (перечисление `StatusEnum`),
+`creatorId` и `description`. Используйте сумму из ответа, поскольку сервер пересчитывает её при сохранении.
+Метод `getAsArray()` возвращает всё содержимое `data.invoice`, включая обработанные позиции.
+
+При тайм-ауте или неожиданном формате ответа проверьте, сохранился ли счёт, прежде чем повторять запрос.
+Повторная отправка может создать дубликат.
+
+### Оплата счёта <a id="pay_invoice" />
+
+Метод `payInvoice` отправляет один `POST /rest/api/invoice/payInvoice`.
+Для оплаты по публичному REST-ключу нужна сборка Ветменеджера с поддержкой этой операции.
+Укажите пользователя, проводящего оплату, клинику, клиента, счёт и вносимую сумму.
+Кассу выбирает Ветменеджер по пользователю и клинике.
+
+```php
+$payment = $apiGateway->getInvoice()->payInvoice(
+    userId: 12,
+    clinicId: 3,
+    clientId: 17,
+    invoiceId: $invoiceId,
+    amount: '40.50'
+);
+
+$isPaidInFull = $payment->paymentStatus === VetmanagerApiGateway\DTO\Invoice\PaymentStatusEnum::Full;
+$invoiceTotal = $payment->amount;
+$paidTotal = $payment->paidAmount;
+```
+
+Для `amount` можно передать число или десятичную строку с точкой или запятой.
+Значение `0` допустимо. Например, сервер может провести счёт в долг или списать средства с баланса клиента.
+
+`PayInvoiceResult` содержит `invoiceId`, `status`, `amount`, `paidAmount` и `paymentStatus`.
+Поле `paidAmount` показывает общую оплаченную сумму по счёту после операции.
+Статус счёта `exec` означает, что он проведён. Для проверки оплаты используйте `paymentStatus` со значениями
+`None` (нет оплаты), `Partial` (частичная) или `Full` (полная).
+Метод `getAsArray()` возвращает исходные поля `data.invoice`.
+
+Библиотека не повторяет платёж автоматически. После тайм-аута или некорректного ответа сначала
+сверьте состояние счёта и платежи в Ветменеджере. Повторный запрос может привести к двойной оплате.
 
 ### Редактирование моделей <a id="header_put" />
 

@@ -14,8 +14,8 @@ class InvoiceDocumentPlusGoodSaleParamAndUnitAndInvoiceAndGoodWithPartyInfoAndMi
      * @param int|string|null $id
      * @param int|string|null $document_id
      * @param int|string|null $good_id
-     * @param int|string|null $quantity
-     * @param int|string|null $price
+     * @param int|float|string|null $quantity
+     * @param int|float|string|null $price
      * @param int|string|null $responsible_user_id
      * @param int|string|null $is_default_responsible
      * @param int|string|null $sale_param_id
@@ -35,17 +35,17 @@ class InvoiceDocumentPlusGoodSaleParamAndUnitAndInvoiceAndGoodWithPartyInfoAndMi
      * @param GoodOnlyDto $good
      * @param GoodSaleParamOnlyDto $goodSaleParam
      * @param array $party_info
-     * @param float $min_price
-     * @param float $max_price
-     * @param float $min_price_percent
-     * @param float $max_price_percent
+     * @param int|float $min_price
+     * @param int|float $max_price
+     * @param int|float $min_price_percent
+     * @param int|float $max_price_percent
      */
     public function __construct(
         protected int|string|null $id,
         protected int|string|null $document_id,
         protected int|string|null $good_id,
-        protected int|string|null $quantity,
-        protected int|string|null $price,
+        protected int|float|string|null $quantity,
+        protected int|float|string|null $price,
         protected int|string|null $responsible_user_id,
         protected int|string|null $is_default_responsible,
         protected int|string|null $sale_param_id,
@@ -65,10 +65,10 @@ class InvoiceDocumentPlusGoodSaleParamAndUnitAndInvoiceAndGoodWithPartyInfoAndMi
         protected GoodOnlyDto          $good,
         protected GoodSaleParamOnlyDto $goodSaleParam,
         protected array                $party_info,
-        protected float                $min_price,
-        protected float                $max_price,
-        protected float                $min_price_percent,
-        protected float                $max_price_percent
+        protected int|float            $min_price,
+        protected int|float            $max_price,
+        protected int|float            $min_price_percent,
+        protected int|float            $max_price_percent
     ) {
         parent::__construct(
             $id,
@@ -113,13 +113,11 @@ class InvoiceDocumentPlusGoodSaleParamAndUnitAndInvoiceAndGoodWithPartyInfoAndMi
         return $this->max_price;
     }
 
-    /** Возможно только целые числа могут приходить */
     public function getMinPriceInPercents(): float
     {
         return $this->min_price_percent;
     }
 
-    /** Возможно только целые числа могут приходить */
     public function getMaxPriceInPercents(): float
     {
         return $this->max_price_percent;

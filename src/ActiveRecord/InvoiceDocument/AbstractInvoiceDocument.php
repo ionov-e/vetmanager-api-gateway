@@ -11,12 +11,12 @@ use VetmanagerApiGateway\ActiveRecord\DeletableInterface;
 use VetmanagerApiGateway\ActiveRecord\Good\AbstractGood;
 use VetmanagerApiGateway\ActiveRecord\GoodSaleParam\AbstractGoodSaleParam;
 use VetmanagerApiGateway\ActiveRecord\Invoice\AbstractInvoice;
+use VetmanagerApiGateway\ActiveRecord\RejectsDirectInvoiceWrites;
 use VetmanagerApiGateway\ActiveRecordFactory;
 use VetmanagerApiGateway\DTO\InvoiceDocument\AbstractInvoiceDocumentOnlyDto;
 use VetmanagerApiGateway\DTO\InvoiceDocument\DiscountTypeEnum;
 use VetmanagerApiGateway\DTO\InvoiceDocument\InvoiceDocumentOnlyDtoInterface;
-use VetmanagerApiGateway\Exception\VetmanagerApiGatewayException;
-use VetmanagerApiGateway\Facade;
+use VetmanagerApiGateway\Exception\VetmanagerApiGatewayResponseException;
 
 ///**
 // * @property-read InvoiceDocumentOnlyDto $originalDto
@@ -145,6 +145,8 @@ use VetmanagerApiGateway\Facade;
 /** @property AbstractInvoiceDocumentOnlyDto $modelDTO Без этой строки PhpStorm 2023.2 почему-то не смотрел в конструктор */
 abstract class AbstractInvoiceDocument extends AbstractActiveRecord implements InvoiceDocumentOnlyDtoInterface, CreatableInterface, DeletableInterface
 {
+    use RejectsDirectInvoiceWrites;
+
     public static function getRouteKey(): string
     {
         return 'invoiceDocument';
@@ -153,24 +155,6 @@ abstract class AbstractInvoiceDocument extends AbstractActiveRecord implements I
     public function __construct(ActiveRecordFactory $activeRecordFactory, AbstractInvoiceDocumentOnlyDto $modelDTO)
     {
         parent::__construct($activeRecordFactory, $modelDTO);
-    }
-
-    /** @throws VetmanagerApiGatewayException */
-    public function create(): self
-    {
-        return (new Facade\InvoiceDocument($this->activeRecordFactory))->createNewUsingArray($this->getAsArrayWithSetPropertiesOnly());
-    }
-
-    /** @throws VetmanagerApiGatewayException */
-    public function update(): self
-    {
-        return (new Facade\InvoiceDocument($this->activeRecordFactory))->updateUsingIdAndArray($this->getId(), $this->getAsArrayWithSetPropertiesOnly());
-    }
-
-    /** @throws VetmanagerApiGatewayException */
-    public function delete(): void
-    {
-        (new Facade\InvoiceDocument($this->activeRecordFactory))->delete($this->getId());
     }
 
     /** @inheritDoc */
@@ -200,7 +184,8 @@ abstract class AbstractInvoiceDocument extends AbstractActiveRecord implements I
     /** @inheritDoc */
     public function getPrice(): float
     {
-        return $this->modelDTO->getPrice();
+        return $this->modelDTO->getPrice()
+            ?? throw new VetmanagerApiGatewayResponseException('Поле price содержит null. Ожидалось число.');
     }
 
     /** @inheritDoc */
